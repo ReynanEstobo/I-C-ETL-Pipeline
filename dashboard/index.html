@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>I&C Laundry · Operations dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17251f;
+      --muted: #75817b;
+      --line: #e8ece8;
+      --paper: #fff;
+      --canvas: #f5f7f4;
+      --green: #176b4d;
+      --green-dark: #10543c;
+      --mint: #e9f4ee;
+      --lime: #d6edab;
+      --amber: #e8a94f;
+      --rose: #d96d68;
+      --shadow: 0 8px 28px rgba(31, 54, 43, .045);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+    aside { background: #fff; border-right: 1px solid var(--line); padding: 26px 17px 22px; display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 1px 9px 30px; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 13px; background: var(--green); color: #fff; display: grid; place-items: center; }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand-name { font-size: 14px; font-weight: 750; letter-spacing: -.35px; }
+    .brand-caption { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .nav-label { color: #a0aaa4; font-size: 9px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; padding: 0 12px; margin: 4px 0 9px; }
+    .nav-item { min-height: 42px; padding: 0 12px; display: flex; align-items: center; gap: 12px; color: #64716a; font-size: 12px; font-weight: 550; border-radius: 10px; margin: 2px 0; text-decoration: none; }
+    .nav-item.active { background: var(--mint); color: var(--green-dark); font-weight: 700; }
+    .nav-item svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+    .side-bottom { margin-top: auto; }
+    .source-card { margin: 14px 2px 0; padding: 13px; border: 1px solid var(--line); border-radius: 12px; }
+    .source-head { display: flex; gap: 8px; align-items: center; font-size: 10px; font-weight: 700; }
+    .pulse { width: 7px; height: 7px; border-radius: 99px; background: #56a77d; box-shadow: 0 0 0 3px #e9f4ed; }
+    .source-text { color: var(--muted); font-size: 10px; line-height: 1.55; margin: 8px 0 0 15px; }
+    .main { min-width: 0; padding: 28px clamp(20px, 4vw, 55px) 42px; max-width: 1600px; width: 100%; margin: 0 auto; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
+    .crumb { color: #87928c; font-size: 11px; }
+    .crumb b { color: var(--ink); font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .refresh { border: 1px solid var(--line); background: white; border-radius: 9px; color: #506058; height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 650; }
+    .refresh svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .avatar { width: 35px; height: 35px; border-radius: 50%; display: grid; place-items: center; color: var(--green-dark); background: var(--lime); font-size: 11px; font-weight: 800; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin: 0 0 22px; }
+    .eyebrow { color: var(--green); font-size: 10px; font-weight: 800; letter-spacing: 1.35px; text-transform: uppercase; margin-bottom: 8px; }
+    h1 { font-size: clamp(25px, 3vw, 33px); letter-spacing: -1.3px; line-height: 1.15; margin: 0; font-weight: 720; }
+    .intro p { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+    .updated { color: #75817b; font-size: 10px; text-align: right; line-height: 1.65; }
+    .updated strong { color: #34453b; font-size: 11px; font-weight: 700; }
+    .filterbar { display: flex; flex-wrap: wrap; align-items: end; gap: 11px; padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); margin-bottom: 17px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { color: #808b84; font-size: 9px; font-weight: 750; letter-spacing: .65px; text-transform: uppercase; }
+    .field input, .field select { height: 34px; min-width: 145px; padding: 0 10px; color: #334239; background: #fff; border: 1px solid var(--line); border-radius: 8px; outline: none; font-size: 11px; }
+    .field select { min-width: 177px; }
+    .field input:focus, .field select:focus { border-color: #81b99b; box-shadow: 0 0 0 3px #e6f2ea; }
+    .filter-actions { display: flex; gap: 7px; margin-left: auto; align-items: center; }
+    .apply { height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--green); color: #fff; font-size: 11px; font-weight: 700; }
+    .apply:hover { background: var(--green-dark); }
+    .reset { height: 34px; border: 0; background: transparent; color: #6d7b72; font-size: 10px; font-weight: 650; padding: 0 8px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); }
+    .metric { padding: 17px 17px 15px; min-height: 126px; }
+    .metric-top { display: flex; justify-content: space-between; align-items: center; }
+    .metric-label { color: #78847c; font-size: 10px; font-weight: 650; }
+    .metric-icon { width: 29px; height: 29px; display: grid; place-items: center; background: #eff6f0; color: var(--green); border-radius: 9px; }
+    .metric-icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .metric-value { font-size: clamp(20px, 2vw, 25px); font-weight: 730; letter-spacing: -1px; margin-top: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-foot { font-size: 9px; color: #929c95; margin-top: 5px; }
+    .metric-foot span { color: var(--green); font-weight: 700; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, .9fr); gap: 14px; margin-top: 15px; }
+    .panel { padding: 19px 19px 16px; min-width: 0; }
+    .panel-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .panel-title { font-size: 13px; font-weight: 720; letter-spacing: -.2px; margin: 0; }
+    .panel-subtitle { color: #929b95; font-size: 9px; margin-top: 5px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 11px; justify-content: end; padding-top: 2px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #75817b; white-space: nowrap; }
+    .legend-dot { height: 7px; width: 7px; border-radius: 50%; }
+    .chart-wrap { height: 235px; margin-top: 17px; position: relative; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .branch-list { margin-top: 17px; display: flex; flex-direction: column; gap: 16px; }
+    .branch-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; }
+    .branch-name { font-size: 10px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .branch-value { font-size: 10px; font-weight: 700; }
+    .bar-track { grid-column: 1 / -1; height: 5px; background: #f0f3f0; border-radius: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #63a77d, #176b4d); border-radius: inherit; }
+    .branch-caption { grid-column: 1 / -1; display: flex; justify-content: space-between; color: #98a19b; font-size: 9px; margin-top: -3px; }
+    .table-panel { margin-top: 14px; padding-bottom: 7px; }
+    .table-wrap { width: 100%; overflow-x: auto; margin-top: 13px; }
+    table { border-collapse: collapse; min-width: 620px; width: 100%; }
+    th { text-align: left; color: #929b95; font-size: 9px; font-weight: 750; text-transform: uppercase; letter-spacing: .55px; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    td { padding: 12px 8px; border-bottom: 1px solid #f0f2f0; color: #59675f; font-size: 10px; }
+    td:first-child { font-weight: 680; color: #28392f; }
+    th:not(:first-child), td:not(:first-child) { text-align: right; }
+    .branch-cell { display: flex; align-items: center; gap: 8px; }
+    .branch-bullet { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .net-positive { color: var(--green); font-weight: 700; }
+    .net-negative { color: #c15e58; font-weight: 700; }
+    .footnote { font-size: 9px; line-height: 1.6; color: #89958d; margin: 10px 2px 0; }
+    .notice { display: none; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fff4e5; border: 1px solid #f1d9af; color: #815b21; font-size: 11px; line-height: 1.55; }
+    .notice.show { display: block; }
+    .empty { padding: 38px 14px; text-align: center; color: #89958d; font-size: 11px; }
+    .spinner { opacity: .55; pointer-events: none; }
+    footer { color: #9aa39d; font-size: 9px; text-align: center; margin: 20px 0 0; }
+    @media (max-width: 1050px) { .app { grid-template-columns: 190px minmax(0, 1fr); } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .content-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 680px) { .app { display: block; } aside { display: none; } .main { padding: 20px 15px 30px; } .topline { margin-bottom: 22px; } .intro { align-items: start; flex-direction: column; } .updated { text-align: left; } .filterbar { align-items: stretch; } .field { flex: 1 1 42%; } .field input, .field select { min-width: 0; width: 100%; } .filter-actions { margin-left: 0; } .apply { flex: 1; } .grid { gap: 9px; } .metric { padding: 13px; min-height: 112px; } .metric-value { font-size: 20px; } .panel { padding: 15px 13px; } .chart-wrap { height: 210px; } .legend { gap: 7px; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 8.5h14l-1.1 11H6.1L5 8.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M8 8.5a4 4 0 0 1 8 0M9 12l1.3 1.4L13 11m.3 4.2.8.8 1.5-1.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div><div class="brand-name">I&C Laundry</div><div class="brand-caption">Branch operations</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <a class="nav-item active" href="#overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>Overview</a>
+      <a class="nav-item" href="#branches"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>Branch performance</a>
+      <a class="nav-item" href="#daily-activity"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h7"/></svg>Daily activity</a>
+      <div class="side-bottom">
+        <div class="source-card"><div class="source-head"><span class="pulse"></span>Business overview</div><div class="source-text">Branch sales, service activity<br>and customer demand</div></div>
+      </div>
+    </aside>
+    <main class="main" id="app-main">
+      <div class="topline">
+        <div class="crumb">Workspace&nbsp; / &nbsp;<b>Overview</b></div>
+        <div class="top-actions"><button class="refresh" id="refresh" type="button"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>Refresh data</button><div class="avatar" aria-label="I and C">I&amp;C</div></div>
+      </div>
+      <section class="intro" id="overview">
+        <div><div class="eyebrow">Operations &amp; finance</div><h1>Branch overview</h1><p>Track sales, cash flow, customer activity and service throughput across your laundry branches.</p></div>
+        <div class="updated">REPORTING PERIOD<br><strong id="freshness">Loading business data…</strong></div>
+      </section>
+      <div class="notice" id="notice" role="status"></div>
+      <section class="filterbar" aria-label="Dashboard filters">
+        <div class="field"><label for="start">From</label><input id="start" type="date"></div>
+        <div class="field"><label for="end">To</label><input id="end" type="date"></div>
+        <div class="field"><label for="branch">Branch</label><select id="branch"><option value="">All branches</option></select></div>
+        <div class="filter-actions"><button class="reset" type="button" id="reset">Reset</button><button class="apply" type="button" id="apply">Apply filters</button></div>
+      </section>
+      <section class="grid" id="metrics" aria-label="Key metrics">
+        <article class="card metric"><div class="metric-top"><div class="metric-label">Order value</div><div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18m5-14.5C17 5.1 14.9 4 12 4S7 5.1 7 7.5 9.2 11 12 12s5 2.1 5 4.5S14.8 20 12 20s-5-1.1-5-2.5"/></svg></div></div><div class="metric-value" id="sales">—</div><div class="metric-foot">Value of orders created</div></article>
+        <article class="card metric"><div class="metric-top"><div class="metric-label">Cash collected</div><div class="metric-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 9h.01M17 15h.01"/></svg></div></div><div class="metric-value" id="cash">—</div><div class="metric-foot">Payments received</div></article>
+        <article class="card metric"><div class="metric-top"><div class="metric-label">Operating expenses</div><div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M6 4h12l1 16H5L6 4Z"/><path d="M9 11h6m-6 4h4"/></svg></div></div><div class="metric-value" id="expenses">—</div><div class="metric-foot">Recorded expenses</div></article>
+        <article class="card metric"><div class="metric-top"><div class="metric-label">Net cash movement</div><div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M4 17 10 11l4 4 6-8M14 7h6v6"/></svg></div></div><div class="metric-value" id="net">—</div><div class="metric-foot">Cash collected minus expenses</div></article>
+        <article class="card metric"><div class="metric-top"><div class="metric-label">Orders processed</div><div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M5 4h14l1 17H4L5 4Z"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg></div></div><div class="metric-value" id="orders">—</div><div class="metric-foot"><span id="released">—</span> released orders</div></article>
+        <article class="card metric"><div class="metric-top"><div class="metric-label">Release rate</div><div class="metric-icon"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="9"/></svg></div></div><div class="metric-value" id="release-rate">—</div><div class="metric-foot">Released orders ÷ orders processed</div></article>
+        <article class="card metric"><div class="metric-top"><div class="metric-label">Laundry volume</div><div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M7 8a5 5 0 0 1 10 0m-5 3v5m-2.5-2.5h5"/></svg></div></div><div class="metric-value" id="weight">—</div><div class="metric-foot">Total weight handled</div></article>
+        <article class="card metric"><div class="metric-top"><div class="metric-label">Avg. daily customers</div><div class="metric-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-9a3 3 0 1 0 0-6m4 15v-1a6 6 0 0 0-4-5.65"/></svg></div></div><div class="metric-value" id="avg-customers">—</div><div class="metric-foot">Per active branch-day</div></article>
+      </section>
+      <section class="content-grid">
+        <article class="card panel">
+          <div class="panel-head"><div><h2 class="panel-title">Daily financial pulse</h2><div class="panel-subtitle">Order value, cash collected and expenses · PHP</div></div><div class="legend"><div class="legend-item"><span class="legend-dot" style="background:#176b4d"></span>Order value</div><div class="legend-item"><span class="legend-dot" style="background:#e8a94f"></span>Collections</div><div class="legend-item"><span class="legend-dot" style="background:#d96d68"></span>Expenses</div></div></div>
+          <div class="chart-wrap"><canvas id="trend" aria-label="Daily financial trend chart"></canvas></div>
+        </article>
+        <article class="card panel">
+          <div class="panel-head"><div><h2 class="panel-title">Branch sales</h2><div class="panel-subtitle">Order value within the selected period</div></div></div>
+          <div class="branch-list" id="branch-list"><div class="empty">Loading branch results…</div></div>
+        </article>
+      </section>
+      <section class="card panel table-panel" id="daily-activity">
+        <div class="panel-head"><div><h2 class="panel-title">Daily service activity</h2><div class="panel-subtitle">Orders, released orders and customer visits by active branch-day</div></div><div class="legend"><div class="legend-item"><span class="legend-dot" style="background:#176b4d"></span>Orders</div><div class="legend-item"><span class="legend-dot" style="background:#e8a94f"></span>Released</div><div class="legend-item"><span class="legend-dot" style="background:#7384d6"></span>Customer activity</div></div></div>
+        <div class="chart-wrap"><canvas id="activity" aria-label="Daily laundry service activity chart"></canvas></div>
+        <p class="footnote">Customer activity counts unique customers within each branch and day. When all branches are selected, a customer visiting more than one branch on the same day may be counted once per branch.</p>
+      </section>
+      <section class="card panel table-panel" id="branches">
+        <div class="panel-head"><div><h2 class="panel-title">Branch performance</h2><div class="panel-subtitle">Compare sales, workload, customer activity and payment collections</div></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Branch</th><th>Active days</th><th>Orders</th><th>Release rate</th><th>Avg. customers/day</th><th>Weight</th><th>Order value</th><th>Cash collected</th><th>Expenses</th><th>Net cash</th><th>Payments</th></tr></thead><tbody id="branch-table"><tr><td colspan="11" class="empty">Loading…</td></tr></tbody></table></div>
+        <p class="footnote">Order value is attributed to order creation dates; cash collections and expenses use their recorded dates. Net cash movement is cash collected less expenses. Daily customer counts are averaged per active branch-day and are not added into a period-wide unique-customer total.</p>
+      </section>
+      <footer>Branch operations · Sales, service activity and cash flow</footer>
+    </main>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const money = (value) => '₱' + Number(value || 0).toLocaleString('en-PH', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+    const number = (value, digits = 0) => Number(value || 0).toLocaleString('en-PH', {minimumFractionDigits: digits, maximumFractionDigits: digits});
+    const safe = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    let loaded = null;
+    function showNotice(message) { const notice = $('notice'); notice.textContent = message || ''; notice.classList.toggle('show', Boolean(message)); }
+    function queryString() {
+      const p = new URLSearchParams();
+      if ($('start').value) p.set('start', $('start').value);
+      if ($('end').value) p.set('end', $('end').value);
+      if ($('branch').value) p.set('branch', $('branch').value);
+      return p.toString();
+    }
+    async function loadData(resetDates = false) {
+      const main = $('app-main'); main.classList.add('spinner'); showNotice('');
+      try {
+        const response = await fetch('/api/dashboard' + (queryString() ? '?' + queryString() : ''), {cache:'no-store'});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to load dashboard data.');
+        loaded = data;
+        if (data.empty) { renderEmpty(); return; }
+        const meta = data.meta;
+        if (resetDates || !$('start').value || !$('end').value) {
+          $('start').value = meta.start;
+          $('end').value = meta.end;
+        }
+        const currentBranch = $('branch').value;
+        const branchSelect = $('branch');
+        branchSelect.replaceChildren(new Option('All branches', ''));
+        data.branches.forEach(item => branchSelect.add(new Option(item.name, item.id)));
+        if (data.branches.some(item => item.id === currentBranch)) branchSelect.value = currentBranch;
+        render(data);
+      } catch (error) {
+        const message = error instanceof TypeError
+          ? 'Cannot reach the dashboard API. Make sure the app is running at 127.0.0.1:8765, then refresh.'
+          : error.message;
+        showNotice(message);
+        $('freshness').textContent = 'Database unavailable';
+      } finally { main.classList.remove('spinner'); }
+    }
+    function renderEmpty() {
+      $('freshness').textContent = 'No published data';
+      ['sales','cash','expenses','net','orders','released','release-rate','weight','avg-customers'].forEach(id => $(id).textContent = '—');
+      $('branch-list').innerHTML = '<div class="empty">No published daily summaries were found yet.</div>';
+      $('branch-table').innerHTML = '<tr><td colspan="11" class="empty">No branch data available.</td></tr>';
+      drawChart([]);
+      drawActivityChart([]);
+    }
+    function render(data) {
+      const t = data.totals, m = data.meta;
+      $('sales').textContent = money(t.order_value_php);
+      $('cash').textContent = money(t.cash_received_php);
+      $('expenses').textContent = money(t.expenses_php);
+      $('net').textContent = money(t.net_cash_php);
+      $('net').style.color = t.net_cash_php < 0 ? '#c15e58' : '';
+      $('orders').textContent = number(t.orders);
+      $('released').textContent = number(t.released_orders);
+      $('release-rate').textContent = number(t.release_rate_pct, 1) + '%';
+      $('weight').textContent = number(t.weight_kg, 1) + ' kg';
+      $('avg-customers').textContent = number(t.avg_daily_customers, 1);
+      const refreshed = m.refreshed_at ? new Date(m.refreshed_at) : null;
+      const cutoffText = m.reporting_cutoff
+        ? 'Through ' + new Date(m.reporting_cutoff + 'T00:00:00').toLocaleDateString('en-PH', {dateStyle:'medium'})
+        : 'Published data available';
+      $('freshness').innerHTML = `<span>${safe(cutoffText)}</span><br><strong>${refreshed ? 'Refreshed ' + safe(refreshed.toLocaleString('en-PH', {dateStyle:'medium', timeStyle:'short'})) : 'Published data available'}</strong>`;
+      renderBranchBars(data.branch_totals);
+      renderTable(data.branch_totals);
+      drawChart(data.series);
+      drawActivityChart(data.series);
+      if (!data.series.length) showNotice('No published activity matches these filters. Adjust the date range or choose another branch.');
+    }
+    function renderBranchBars(rows) {
+      const host = $('branch-list');
+      if (!rows.length) { host.innerHTML = '<div class="empty">No branch activity in this period.</div>'; return; }
+      const max = Math.max(...rows.map(row => row.sales_php), 1);
+      host.innerHTML = rows.map(row => `<div class="branch-row"><div class="branch-name">${safe(row.name)}</div><div class="branch-value">${money(row.sales_php)}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, row.sales_php / max * 100)}%"></div></div><div class="branch-caption"><span>${number(row.orders)} orders</span><span>${number(row.active_days)} active days</span></div></div>`).join('');
+    }
+    function renderTable(rows) {
+      const body = $('branch-table');
+      if (!rows.length) { body.innerHTML = '<tr><td colspan="11" class="empty">No branch activity in this period.</td></tr>'; return; }
+      body.innerHTML = rows.map(row => {
+        const net = row.cash_php - row.expenses_php;
+        return `<tr><td><span class="branch-cell"><span class="branch-bullet"></span>${safe(row.name)}</span></td><td>${number(row.active_days)}</td><td>${number(row.orders)}</td><td>${number(row.release_rate_pct, 1)}%</td><td>${number(row.avg_daily_customers, 1)}</td><td>${number(row.weight_kg, 1)} kg</td><td>${money(row.sales_php)}</td><td>${money(row.cash_php)}</td><td>${money(row.expenses_php)}</td><td class="${net < 0 ? 'net-negative' : 'net-positive'}">${money(net)}</td><td>${number(row.payments)}</td></tr>`;
+      }).join('');
+    }
+    function drawChart(points) {
+      const canvas = $('trend');
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      const scale = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * scale); canvas.height = Math.round(rect.height * scale);
+      const ctx = canvas.getContext('2d'); ctx.scale(scale, scale);
+      const w = rect.width, h = rect.height, pad = {top:8, right:8, bottom:28, left:48};
+      ctx.clearRect(0,0,w,h);
+      if (!points.length) { ctx.fillStyle='#909b94'; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.fillText('No daily activity in this range',w/2,h/2); return; }
+      const values = points.flatMap(point => [point.sales, point.collections, point.expenses]);
+      const max = Math.max(...values, 1) * 1.12;
+      const chartW = w - pad.left - pad.right, chartH = h - pad.top - pad.bottom;
+      ctx.font='9px system-ui'; ctx.textAlign='right'; ctx.textBaseline='middle';
+      for (let i=0;i<4;i++) {
+        const y = pad.top + chartH*i/3, value = max*(1-i/3);
+        ctx.strokeStyle='#edf0ed'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(w-pad.right,y); ctx.stroke();
+        ctx.fillStyle='#99a39d'; ctx.fillText(value >= 1000 ? (value/1000).toFixed(value >= 10000 ? 0 : 1)+'k' : Math.round(value), pad.left-8, y);
+      }
+      const colors = {sales:'#176b4d', collections:'#e8a94f', expenses:'#d96d68'};
+      for (const key of Object.keys(colors)) {
+        ctx.beginPath(); ctx.strokeStyle=colors[key]; ctx.lineWidth=2.2; ctx.lineJoin='round'; ctx.lineCap='round';
+        points.forEach((point,i) => { const x=pad.left+(points.length===1?chartW/2:chartW*i/(points.length-1)); const y=pad.top+chartH-(point[key]/max)*chartH; if (!i) ctx.moveTo(x,y); else ctx.lineTo(x,y); }); ctx.stroke();
+      }
+      const count = Math.min(5, points.length);
+      for (let i=0;i<count;i++) {
+        const index = count===1 ? 0 : Math.round(i*(points.length-1)/(count-1));
+        const x=pad.left+(points.length===1?chartW/2:chartW*index/(points.length-1));
+        ctx.fillStyle='#99a39d'; ctx.textAlign=index===0?'left':index===points.length-1?'right':'center'; ctx.textBaseline='top';
+        const date = new Date(points[index].date+'T00:00:00');
+        ctx.fillText(date.toLocaleDateString('en-PH',{month:'short',day:'numeric'}),x,h-19);
+      }
+    }
+    function drawActivityChart(points) {
+      const canvas = $('activity');
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      const scale = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * scale); canvas.height = Math.round(rect.height * scale);
+      const ctx = canvas.getContext('2d'); ctx.scale(scale, scale);
+      const w = rect.width, h = rect.height, pad = {top:8, right:8, bottom:28, left:48};
+      ctx.clearRect(0,0,w,h);
+      if (!points.length) { ctx.fillStyle='#909b94'; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.fillText('No service activity in this range',w/2,h/2); return; }
+      const values = points.flatMap(point => [point.orders, point.released_orders, point.customer_activity]);
+      const max = Math.max(...values, 1) * 1.12;
+      const chartW = w - pad.left - pad.right, chartH = h - pad.top - pad.bottom;
+      ctx.font='9px system-ui'; ctx.textAlign='right'; ctx.textBaseline='middle';
+      for (let i=0;i<4;i++) {
+        const y = pad.top + chartH*i/3, value = max*(1-i/3);
+        ctx.strokeStyle='#edf0ed'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(w-pad.right,y); ctx.stroke();
+        ctx.fillStyle='#99a39d'; ctx.fillText(value >= 1000 ? (value/1000).toFixed(value >= 10000 ? 0 : 1)+'k' : Math.round(value), pad.left-8, y);
+      }
+      const colors = {orders:'#176b4d', released_orders:'#e8a94f', customer_activity:'#7384d6'};
+      for (const key of Object.keys(colors)) {
+        ctx.beginPath(); ctx.strokeStyle=colors[key]; ctx.lineWidth=2.2; ctx.lineJoin='round'; ctx.lineCap='round';
+        points.forEach((point,i) => { const x=pad.left+(points.length===1?chartW/2:chartW*i/(points.length-1)); const y=pad.top+chartH-(point[key]/max)*chartH; if (!i) ctx.moveTo(x,y); else ctx.lineTo(x,y); }); ctx.stroke();
+      }
+      const count = Math.min(5, points.length);
+      for (let i=0;i<count;i++) {
+        const index = count===1 ? 0 : Math.round(i*(points.length-1)/(count-1));
+        const x=pad.left+(points.length===1?chartW/2:chartW*index/(points.length-1));
+        ctx.fillStyle='#99a39d'; ctx.textAlign=index===0?'left':index===points.length-1?'right':'center'; ctx.textBaseline='top';
+        const date = new Date(points[index].date+'T00:00:00');
+        ctx.fillText(date.toLocaleDateString('en-PH',{month:'short',day:'numeric'}),x,h-19);
+      }
+    }
+    $('apply').addEventListener('click', () => loadData());
+    $('refresh').addEventListener('click', () => loadData());
+    $('reset').addEventListener('click', () => { $('start').value=''; $('end').value=''; $('branch').value=''; loadData(true); });
+    document.querySelectorAll('.nav-item[href^="#"]').forEach(link => link.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      link.classList.add('active');
+    }));
+    window.addEventListener('resize', () => { if (loaded) { drawChart(loaded.series); drawActivityChart(loaded.series); } });
+    loadData(true);
+  </script>
+</body>
+</html>
